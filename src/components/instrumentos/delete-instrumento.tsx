@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { Suspense, useState } from "react"
 import {
 	AlertDialog,
 	AlertDialogContent,
@@ -7,13 +7,16 @@ import {
 	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Loader, Trash2 } from "lucide-react"
-import { useRouter } from "@tanstack/react-router"
+import { Link, useRouter } from "@tanstack/react-router"
 import { useForm } from "@tanstack/react-form"
 import { Button } from "../ui/button"
 import Title from "../title"
 import type { InstrumentoType } from "../../../db/instrumentos/schema"
 import { useDeleteInstrumento } from "../../../queries/instrumentos/use-delete-instrumento"
 import { instrumentoIdValidator } from "../../../db/instrumentos/instrumento-validator"
+import Loading from "../loading"
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { getReportesByInstrumentoQueryOptions } from "../../../queries/reportes/iluminacion/reportes-query"
 
 export default function DeleteInstrumento({
 	instrumento,
@@ -37,12 +40,23 @@ export default function DeleteInstrumento({
 					<Title text="Eliminar Instrumento" />
 				</AlertDialogTitle>
 				<AlertDialogDescription asChild>
-					<div className="text-center">
-						<DeleteInstrumentoForm
-							instrumento={instrumento}
-							setOpen={setOpen}
-							setIsMenuOpen={setIsMenuOpen}
-						/>
+					<div className="text-center w-full">
+						<Suspense
+							fallback={
+								<div className="w-full flex items-center justify-center">
+									<Loading
+										text="verificando informes asociados..."
+										className="scale-50 justify-start  max-h-[70svh] "
+									/>
+								</div>
+							}
+						>
+							<DeleteInstrumentoForm
+								instrumento={instrumento}
+								setOpen={setOpen}
+								setIsMenuOpen={setIsMenuOpen}
+							/>
+						</Suspense>
 					</div>
 				</AlertDialogDescription>
 			</AlertDialogContent>
@@ -64,6 +78,10 @@ function DeleteInstrumentoForm({
 		error,
 		isPending,
 	} = useDeleteInstrumento(instrumento.id)
+
+	const { data: reportes } = useSuspenseQuery(
+		getReportesByInstrumentoQueryOptions({ instrumentoId: instrumento.id })
+	)
 
 	const router = useRouter()
 	const form = useForm({
@@ -88,7 +106,7 @@ function DeleteInstrumentoForm({
 	return (
 		<form
 			id="create-form"
-			className="flex flex-col items-center justify-center gap-6"
+			className="flex flex-col items-center justify-center gap-6 h-[70svh]"
 			onSubmit={e => {
 				e.preventDefault()
 				form.handleSubmit()
@@ -99,10 +117,34 @@ function DeleteInstrumentoForm({
 				{instrumento.marca.toUpperCase()} - {instrumento.modelo.toUpperCase()}?
 			</p>
 
-			<p className="text-center opacity-50 sm:text-sm 2xl:text-base text-pretty w-3/4 mb-8">
-				Esta acción no se puede deshacer. Esto eliminará permanentemente el dato
-				de nuestros servidores.
-			</p>
+			{reportes.length === 0 ? (
+				<p className="text-center opacity-50 sm:text-sm 2xl:text-base text-pretty w-11/12 mb-8">
+					Esta acción no se puede deshacer. Esto eliminará permanentemente el
+					dato de nuestros servidores.
+				</p>
+			) : (
+				<div className="flex flex-col justify-center items-center gap-4 mb-8">
+					<span className="text-center opacity-50 sm:text-sm 2xl:text-base text-pretty w-11/12">
+						El instrumento posee los siguientes informes asociados. No puede
+						eliminarlo hasta haber eliminado sus respectivos informes primero.
+					</span>
+					<div className="text-center max-h-70 overflow-y-auto w-full">
+						{reportes.map(reporte => (
+							<Link
+								key={reporte.id}
+								to="/iluminacion/reportes/$id/general"
+								params={{ id: reporte.id }}
+								className="flex flex-col justify-center items-center border-t last:border-b border-foreground/10  p-1 w-full gap-0"
+							>
+								<span>{reporte.title.toUpperCase()}</span>
+								<span className="text-[10px] text-foreground/50">
+									{reporte.finishedAt?.toLocaleDateString("it-IT")}
+								</span>
+							</Link>
+						))}
+					</div>
+				</div>
+			)}
 
 			<div className="flex justify-center items-center gap-2 w-full">
 				<Button
@@ -116,11 +158,17 @@ function DeleteInstrumentoForm({
 				>
 					Cancelar
 				</Button>
-				<Button type="submit" disabled={isPending} className="flex-1">
+				<Button
+					type="submit"
+					disabled={isPending || reportes.length > 0}
+					className="flex-1"
+				>
 					{isPending ? (
 						<div className="flex gap-2 items-center justify-center">
 							Eliminando... <Loader className="animate-spin size-4"></Loader>
 						</div>
+					) : reportes.length > 0 ? (
+						"Imposible"
 					) : (
 						"Eliminar"
 					)}

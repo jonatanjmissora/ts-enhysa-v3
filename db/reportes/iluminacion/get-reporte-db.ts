@@ -1,7 +1,7 @@
 import { delay } from "#/lib/utils"
 import { reportes_iluminacion } from "./schema"
 import { eq, and } from "drizzle-orm"
-import { db } from "../../"
+import { db } from "../.."
 
 export async function getReporteDB(userId: string, id: string) {
 	try {

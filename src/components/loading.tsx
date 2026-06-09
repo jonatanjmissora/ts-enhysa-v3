@@ -7,7 +7,7 @@ export default function Loading({
 }) {
 	return (
 		<div
-			className={`h-svh w-screen flex items-center justify-center flex-col gap-4 opacity-50 ${className}`}
+			className={`h-svh w-full flex items-center justify-center flex-col gap-4 opacity-50 ${className}`}
 		>
 			<img
 				src="/EnHySa_logo.webp"
@@ -33,7 +33,13 @@ export default function Loading({
 	)
 }
 
-export function LoadingModal({ text, className }: { text?: string; className?: string }) {
+export function LoadingModal({
+	text,
+	className,
+}: {
+	text?: string
+	className?: string
+}) {
 	return (
 		<div
 			className={`h-[50dvh] w-[50dvw] flex items-center justify-center flex-col gap-4 opacity-50 mx-auto ${className}`}

@@ -13,15 +13,15 @@ export const reportes_iluminacion = pgTable("reportes_iluminacion", {
 
 	tecnicoId: text("tecnico_id")
 		.notNull()
-		.references(() => tecnicos.id, { onDelete: "cascade" }),
+		.references(() => tecnicos.id, { onDelete: "restrict" }),
 
 	empresaId: text("empresa_id")
 		.notNull()
-		.references(() => empresas.id, { onDelete: "cascade" }),
+		.references(() => empresas.id, { onDelete: "restrict" }),
 
 	instrumentoId: text("instrumento_id")
 		.notNull()
-		.references(() => instrumentos.id, { onDelete: "cascade" }),
+		.references(() => instrumentos.id, { onDelete: "restrict" }),
 
 	createdAt: timestamp("created_at").notNull(),
 
